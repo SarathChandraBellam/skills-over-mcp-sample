@@ -56,10 +56,14 @@ zips are on two separate releases, tagged `claude-plugin-v<version>` and `m365-p
 
 ### Claude (Claude Code plugin)
 
-`.claude-plugin/plugin.json` declares the remote MCP server, and the repo's
-`skills/` folder is the plugin's skills folder, so Claude gets the five tools and
-the three skills. `.claude-plugin/marketplace.json` makes this repo its own
-marketplace.
+`claude-plugin/` is the whole plugin: `.claude-plugin/plugin.json`, which declares
+the remote MCP server, and a README. It bundles no skills, and that is the point of
+the sample: the five tools and the three skills both come from the server, the
+skills as `skill://` resources. Change a skill on the server and every user has it,
+with no new plugin release. `.claude-plugin/marketplace.json` at the repo root makes
+this repo its own marketplace and points at `./claude-plugin`. The plugin lives in its
+own folder so that the server's `skills/` folder at the repo root is never picked up
+as plugin skills.
 
 Install from the repo in Claude Code:
 
@@ -75,10 +79,8 @@ Or in two steps (any recent Claude Code):
 ```
 
 Or unzip `skills-over-mcp-claude-plugin-<version>.zip` from the release and run
-`claude --plugin-dir <folder>`. Check the package with `claude plugin validate .`.
-
-The skills are bundled as well as served over MCP because hosts don't read the
-Skills extension yet; once they do, the bundled copy can go.
+`claude --plugin-dir <folder>`. Check the package with `claude plugin validate claude-plugin`
+(and `claude plugin validate .` for the marketplace).
 
 ### Microsoft 365 Copilot (declarative agent with an MCP action)
 
@@ -115,7 +117,7 @@ separate releases, each with its own tag, notes and zip:
 
 | Release | Tag | Zip | Version from |
 | --- | --- | --- | --- |
-| Claude plugin | `claude-plugin-v<version>` | `skills-over-mcp-claude-plugin-<version>.zip` | `.claude-plugin/plugin.json` |
+| Claude plugin | `claude-plugin-v<version>` | `skills-over-mcp-claude-plugin-<version>.zip` | `claude-plugin/.claude-plugin/plugin.json` |
 | Microsoft 365 Copilot plugin | `m365-plugin-v<version>` | `skills-over-mcp-m365-copilot-<version>.zip` | `copilot/appPackage/manifest.json` |
 
 Run it from the Actions tab (Run workflow on main) and pick `both`, `claude` or
@@ -134,7 +136,8 @@ skills_mcp/
 skills/<name>/SKILL.md  # Agent Skills (agentskills.io format)
 tests/test_server.py    # end-to-end tests over the HTTP app
 tests/test_plugins.py   # checks for both plugin packages
-.claude-plugin/         # Claude plugin manifest + marketplace
+.claude-plugin/         # marketplace.json (this repo as a Claude plugin marketplace)
+claude-plugin/          # the Claude plugin: plugin.json pointing at the MCP server, no skills
 copilot/appPackage/     # Microsoft 365 Copilot app package
 copilot/build.py        # regenerates the Copilot package from the server
 scripts/build_plugins.py # builds both release zips into dist/

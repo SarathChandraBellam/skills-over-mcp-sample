@@ -1,7 +1,7 @@
 name: Release plugins
 
 # Two separate releases, each with its own tag, notes and zip:
-#   claude-plugin-v<version>  Claude Code plugin    (version from .claude-plugin/plugin.json)
+#   claude-plugin-v<version>  Claude Code plugin    (version from claude-plugin/.claude-plugin/plugin.json)
 #   m365-plugin-v<version>    Microsoft 365 Copilot (version from copilot/appPackage/manifest.json)
 # Run it from the Actions tab and pick which release to publish, or push one of
 # those tags to publish only that release.
@@ -38,7 +38,7 @@ jobs:
         include:
           - plugin: claude
             tag_prefix: claude-plugin-v
-            version_file: .claude-plugin/plugin.json
+            version_file: claude-plugin/.claude-plugin/plugin.json
             zip_name: skills-over-mcp-claude-plugin
             notes: release-notes/claude-plugin.md
             title: Claude plugin

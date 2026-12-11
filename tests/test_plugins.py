@@ -94,11 +94,32 @@ def test_mcp_plugin_v2_4():
         assert set(t) == {"name", "description", "inputSchema"} and t["inputSchema"]["type"] == "object"
 
 
+CLAUDE_PLUGIN = ROOT / "claude-plugin"
+
+
 def test_claude_plugin_basics():
-    plugin = load(ROOT / ".claude-plugin" / "plugin.json")
+    plugin = load(CLAUDE_PLUGIN / ".claude-plugin" / "plugin.json")
     market = load(ROOT / ".claude-plugin" / "marketplace.json")
     assert plugin["name"] == market["plugins"][0]["name"]
-    assert market["plugins"][0]["source"] == "./"
-    assert plugin["mcpServers"]["skills-over-mcp"] == {"type": "http", "url": MCP_URL}
-    assert sorted(p.parent.name for p in (ROOT / "skills").glob("*/SKILL.md")) == [
-        "blog-post-prep", "meeting-planner", "recipe-scaling"]
+    assert market["plugins"][0]["source"] == "./claude-plugin"
+    assert plugin["mcpServers"] == {"skills-over-mcp": {"type": "http", "url": MCP_URL}}
+    # The repo root is no longer a plugin, so its skills/ folder (the server's) isn't picked up.
+    assert not (ROOT / ".claude-plugin" / "plugin.json").exists()
+
+
+def test_claude_plugin_bundles_no_skills():
+    """Skills come from the MCP server only; the plugin carries none of its own."""
+    assert not any(k in load(CLAUDE_PLUGIN / ".claude-plugin" / "plugin.json") for k in ("skills", "commands", "agents"))
+    files = {p.relative_to(CLAUDE_PLUGIN).as_posix() for p in CLAUDE_PLUGIN.rglob("*") if p.is_file()}
+    assert files == {".claude-plugin/plugin.json", "README.md"}
+
+
+def test_claude_zip_bundles_no_skills(tmp_path):
+    import importlib.util
+    import zipfile
+
+    spec = importlib.util.spec_from_file_location("build_plugins", ROOT / "scripts" / "build_plugins.py")
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    with zipfile.ZipFile(build.build_claude_zip(tmp_path)) as z:
+        assert sorted(z.namelist()) == [".claude-plugin/plugin.json", "README.md"]

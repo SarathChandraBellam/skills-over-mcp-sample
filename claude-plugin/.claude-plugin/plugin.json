@@ -2,7 +2,7 @@
   "name": "skills-over-mcp-sample",
   "displayName": "Skills over MCP sample",
   "version": "0.1.0",
-  "description": "Five small tools from a hosted MCP server, plus the three skills that teach Claude how to combine them.",
+  "description": "Five small tools and three skills, all served by one hosted MCP server. The plugin bundles no skills: Claude reads them over MCP.",
   "author": {
     "name": "Sarath Chandra Bellam",
     "url": "https://github.com/SarathChandraBellam"
