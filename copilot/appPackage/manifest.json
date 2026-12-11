@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.24/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.24",
+  "version": "0.1.0",
+  "id": "5b0f6d1e-8a3c-4c47-9e1d-2f6a7b9c3e51",
+  "developer": {
+    "name": "Sarath Chandra Bellam",
+    "websiteUrl": "https://github.com/SarathChandraBellam/skills-over-mcp-sample",
+    "privacyUrl": "https://github.com/SarathChandraBellam/skills-over-mcp-sample#privacy",
+    "termsOfUseUrl": "https://github.com/SarathChandraBellam/skills-over-mcp-sample#terms"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "Skills over MCP",
+    "full": "Skills over MCP sample"
+  },
+  "description": {
+    "short": "Five MCP tools and three skills, as a Copilot agent.",
+    "full": "A declarative agent for Microsoft 365 Copilot that calls five tools on a hosted MCP server (text_stats, slugify, convert_units, calculate, world_time) and follows three skills that combine them: blog post prep, recipe scaling and meeting planning."
+  },
+  "accentColor": "#4F46E5",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "skillsOverMcpAgent",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "permissions": [
+    "identity"
+  ],
+  "validDomains": [
+    "skills-mcp.hanlak.com"
+  ]
+}

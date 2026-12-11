@@ -1,0 +1,23 @@
+{
+  "name": "skills-over-mcp-sample",
+  "displayName": "Skills over MCP sample",
+  "version": "0.1.0",
+  "description": "Five small tools from a hosted MCP server, plus the three skills that teach Claude how to combine them.",
+  "author": {
+    "name": "Sarath Chandra Bellam",
+    "url": "https://github.com/SarathChandraBellam"
+  },
+  "homepage": "https://github.com/SarathChandraBellam/skills-over-mcp-sample#readme",
+  "repository": "https://github.com/SarathChandraBellam/skills-over-mcp-sample",
+  "keywords": [
+    "mcp",
+    "skills",
+    "sample"
+  ],
+  "mcpServers": {
+    "skills-over-mcp": {
+      "type": "http",
+      "url": "https://skills-mcp.hanlak.com/mcp"
+    }
+  }
+}

@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .vercel/
 .pytest_cache/
+copilot/build/
+dist/

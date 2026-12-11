@@ -48,6 +48,68 @@ resources, and the server `instructions` list every `SKILL.md` URI.
 To add a skill, drop a directory with a `SKILL.md` into `skills/`. The directory
 name must match the `name` in its frontmatter.
 
+## Plugins
+
+The same server ships as a plugin for two hosts. Both point at the live endpoint
+`https://skills-mcp.hanlak.com/mcp`, so there is nothing to run locally. Ready-made
+zips are on the [plugins release](https://github.com/SarathChandraBellam/skills-over-mcp-sample/releases/tag/plugins-v0.1.0).
+
+### Claude (Claude Code plugin)
+
+`.claude-plugin/plugin.json` declares the remote MCP server, and the repo's
+`skills/` folder is the plugin's skills folder, so Claude gets the five tools and
+the three skills. `.claude-plugin/marketplace.json` makes this repo its own
+marketplace.
+
+Install from the repo in Claude Code:
+
+```
+/plugin install skills-over-mcp-sample --marketplace SarathChandraBellam/skills-over-mcp-sample
+```
+
+Or in two steps (any recent Claude Code):
+
+```
+/plugin marketplace add SarathChandraBellam/skills-over-mcp-sample
+/plugin install skills-over-mcp-sample@skills-over-mcp-sample
+```
+
+Or unzip `skills-over-mcp-claude-plugin-<version>.zip` from the release and run
+`claude --plugin-dir <folder>`. Check the package with `claude plugin validate .`.
+
+The skills are bundled as well as served over MCP because hosts don't read the
+Skills extension yet; once they do, the bundled copy can go.
+
+### Microsoft 365 Copilot (declarative agent with an MCP action)
+
+`copilot/appPackage/` is a Microsoft 365 app package:
+
+| File | Spec | What it holds |
+| --- | --- | --- |
+| `manifest.json` | App manifest v1.24 | App identity, icons, `copilotAgents.declarativeAgents` |
+| `declarativeAgent.json` | Declarative agent v1.6 | Instructions (the three skills, folded in), conversation starters, one action |
+| `ai-plugin.json` | Plugin manifest v2.4 | `RemoteMCPServer` runtime at the live URL, no auth, five tools pinned from `tools/list` |
+
+Copilot has no notion of MCP skills, so `copilot/build.py` writes the skills into
+the agent's instructions and copies the tool definitions from the server. Run it
+after changing a tool or a skill (`uv run python copilot/build.py`); a test fails
+if the package is out of date.
+
+To try it, upload `skills-over-mcp-m365-copilot-<version>.zip` in Teams (Apps,
+Manage your apps, Upload an app, Upload a custom app), or sideload it with the
+Microsoft 365 Agents Toolkit. You need a Microsoft 365 Copilot licence, and your
+tenant has to allow custom app uploads. The agent then shows up in Copilot Chat.
+
+If you meant GitHub Copilot rather than Microsoft 365 Copilot: it takes a remote
+MCP server directly, with `{"servers": {"skills-over-mcp": {"type": "http", "url":
+"https://skills-mcp.hanlak.com/mcp"}}}` in `.vscode/mcp.json`.
+
+### Build both zips
+
+```bash
+uv run python scripts/build_plugins.py   # writes dist/*.zip
+```
+
 ## Layout
 
 ```
@@ -58,6 +120,11 @@ skills_mcp/
   server.py             # MCPServer wiring + instructions
 skills/<name>/SKILL.md  # Agent Skills (agentskills.io format)
 tests/test_server.py    # end-to-end tests over the HTTP app
+tests/test_plugins.py   # checks for both plugin packages
+.claude-plugin/         # Claude plugin manifest + marketplace
+copilot/appPackage/     # Microsoft 365 Copilot app package
+copilot/build.py        # regenerates the Copilot package from the server
+scripts/build_plugins.py # builds both release zips into dist/
 ```
 
 ## Run locally
@@ -100,3 +167,12 @@ The server runs in stateless mode with JSON responses, which suits serverless.
   instructions pointer all still work.
 - This is a public demo: DNS-rebinding protection is off and there is no auth.
   Add both before you put anything private behind it.
+
+## Privacy
+
+The server keeps nothing you send it: every request is handled and forgotten.
+Vercel and Cloudflare, which host and front it, keep their usual request logs.
+
+## Terms
+
+This is sample code, offered as is, with no warranty and no uptime promise.

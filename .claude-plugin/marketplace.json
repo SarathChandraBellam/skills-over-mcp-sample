@@ -1,0 +1,20 @@
+{
+  "name": "skills-over-mcp-sample",
+  "description": "Marketplace for the skills-over-MCP sample plugin.",
+  "owner": {
+    "name": "Sarath Chandra Bellam",
+    "url": "https://github.com/SarathChandraBellam"
+  },
+  "plugins": [
+    {
+      "name": "skills-over-mcp-sample",
+      "source": "./",
+      "description": "Five small tools from a hosted MCP server, plus the three skills that teach Claude how to combine them.",
+      "category": "development",
+      "tags": [
+        "mcp",
+        "skills"
+      ]
+    }
+  ]
+}

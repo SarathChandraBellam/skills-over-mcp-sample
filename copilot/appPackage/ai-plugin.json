@@ -1,0 +1,189 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "Skills over MCP",
+  "namespace": "skillsovermcp",
+  "description_for_human": "Text stats, slugs, unit conversion, safe arithmetic and world time from a hosted MCP server.",
+  "description_for_model": "Five small, deterministic tools: text_stats, slugify, convert_units, calculate and world_time. Use calculate for any arithmetic instead of doing it yourself.",
+  "functions": [
+    {
+      "name": "text_stats",
+      "description": "Count words, characters, sentences and paragraphs, and estimate reading time."
+    },
+    {
+      "name": "slugify",
+      "description": "Turn text into a lowercase, hyphenated, ASCII URL slug."
+    },
+    {
+      "name": "convert_units",
+      "description": "Convert between units of length, mass, volume (cooking units included) or temperature.\n\nUnits: mm cm m km in ft yd mi | mg g kg oz lb | ml l tsp tbsp cup fl_oz | c f k\n"
+    },
+    {
+      "name": "calculate",
+      "description": "Safely evaluate an arithmetic expression (+ - * / // % **, round, abs, min, max, sqrt, ceil, floor, pi, e)."
+    },
+    {
+      "name": "world_time",
+      "description": "Show the same instant in several time zones, with each zone's UTC offset and whether it is working hours."
+    }
+  ],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "auth": {
+        "type": "None"
+      },
+      "spec": {
+        "url": "https://skills-mcp.hanlak.com/mcp",
+        "mcp_tool_description": {
+          "tools": [
+            {
+              "name": "text_stats",
+              "description": "Count words, characters, sentences and paragraphs, and estimate reading time.",
+              "inputSchema": {
+                "properties": {
+                  "text": {
+                    "description": "The text to measure.",
+                    "title": "Text",
+                    "type": "string"
+                  },
+                  "words_per_minute": {
+                    "default": 230,
+                    "description": "Reading speed.",
+                    "maximum": 1000,
+                    "minimum": 50,
+                    "title": "Words Per Minute",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "type": "object",
+                "title": "text_statsArguments"
+              }
+            },
+            {
+              "name": "slugify",
+              "description": "Turn text into a lowercase, hyphenated, ASCII URL slug.",
+              "inputSchema": {
+                "properties": {
+                  "text": {
+                    "description": "A title or phrase to turn into a URL slug.",
+                    "title": "Text",
+                    "type": "string"
+                  },
+                  "max_length": {
+                    "default": 60,
+                    "description": "Maximum slug length.",
+                    "maximum": 200,
+                    "minimum": 8,
+                    "title": "Max Length",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "type": "object",
+                "title": "slugifyArguments"
+              }
+            },
+            {
+              "name": "convert_units",
+              "description": "Convert between units of length, mass, volume (cooking units included) or temperature.\n\nUnits: mm cm m km in ft yd mi | mg g kg oz lb | ml l tsp tbsp cup fl_oz | c f k\n",
+              "inputSchema": {
+                "properties": {
+                  "value": {
+                    "description": "The amount to convert.",
+                    "title": "Value",
+                    "type": "number"
+                  },
+                  "from_unit": {
+                    "description": "Source unit, e.g. 'cup', 'g', 'mi', 'f'.",
+                    "title": "From Unit",
+                    "type": "string"
+                  },
+                  "to_unit": {
+                    "description": "Target unit in the same dimension.",
+                    "title": "To Unit",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "from_unit",
+                  "to_unit"
+                ],
+                "type": "object",
+                "title": "convert_unitsArguments"
+              }
+            },
+            {
+              "name": "calculate",
+              "description": "Safely evaluate an arithmetic expression (+ - * / // % **, round, abs, min, max, sqrt, ceil, floor, pi, e).",
+              "inputSchema": {
+                "properties": {
+                  "expression": {
+                    "description": "Arithmetic such as '2.5 * 3 / 4' or 'round(sqrt(2), 3)'.",
+                    "maxLength": 500,
+                    "title": "Expression",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "expression"
+                ],
+                "type": "object",
+                "title": "calculateArguments"
+              }
+            },
+            {
+              "name": "world_time",
+              "description": "Show the same instant in several time zones, with each zone's UTC offset and whether it is working hours.",
+              "inputSchema": {
+                "properties": {
+                  "timezones": {
+                    "description": "IANA zones, e.g. ['Asia/Kolkata', 'America/New_York'].",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "title": "Timezones",
+                    "type": "array"
+                  },
+                  "at": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "description": "ISO 8601 instant to convert, e.g. '2026-12-15T09:30:00+05:30'. Defaults to now.",
+                    "title": "At"
+                  }
+                },
+                "required": [
+                  "timezones"
+                ],
+                "type": "object",
+                "title": "world_timeArguments"
+              }
+            }
+          ]
+        }
+      },
+      "run_for_functions": [
+        "text_stats",
+        "slugify",
+        "convert_units",
+        "calculate",
+        "world_time"
+      ]
+    }
+  ]
+}
