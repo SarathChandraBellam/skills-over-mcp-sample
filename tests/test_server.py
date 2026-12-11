@@ -74,6 +74,21 @@ def test_skills_get(client):
     assert skill["frontmatter"]["allowed-tools"] == "world_time calculate"
 
 
+def test_skills_results_carry_cache_fields(client):
+    # The Skills extension requires resultType, ttlMs and cacheScope on list and get results.
+    for method, params in (("skills/list", {}), ("skills/get", {"uri": "skill://blog-post-prep/SKILL.md"})):
+        result = rpc(client, method, params)
+        assert result["resultType"] == "complete"
+        assert isinstance(result["ttlMs"], int) and result["ttlMs"] >= 0
+        assert result["cacheScope"] in ("public", "private")
+
+
+def test_skills_get_unknown_uri_is_invalid_params(client):
+    body = {"jsonrpc": "2.0", "id": 9, "method": "skills/get", "params": {"uri": "skill://nope/SKILL.md"}}
+    data = client.post("/mcp", json=body, headers={**HEADERS, "MCP-Protocol-Version": PROTOCOL}).json()
+    assert data["error"]["code"] == -32602
+
+
 def test_tools_compose(client):
     out = rpc(client, "tools/call", {"name": "calculate", "arguments": {"expression": "1.5 * 125"}})
     assert out["structuredContent"]["result"] == 187.5

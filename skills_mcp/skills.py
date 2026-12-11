@@ -25,10 +25,16 @@ import yaml
 from mcp.server.context import ServerRequestContext
 from mcp.server.extension import Extension, MethodBinding, ResourceBinding
 from mcp.server.mcpserver.resources import TextResource
+from mcp.shared.exceptions import MCPError
 from mcp_types import PaginatedRequestParams, RequestParams
+from mcp_types.jsonrpc import INVALID_PARAMS
 
 EXTENSION_ID = "io.modelcontextprotocol/skills"
 SCHEME = "skill://"
+
+# List and get results must carry the base protocol's cache fields (SEP-2549).
+# The skills are the same for every caller, so a cached listing can be shared.
+CACHE_FIELDS = {"ttlMs": 300_000, "cacheScope": "public"}
 
 
 @dataclass(frozen=True)
@@ -138,10 +144,11 @@ class Skills(Extension):
 
     async def _list(self, ctx: ServerRequestContext[Any, Any], params: PaginatedRequestParams) -> dict[str, Any]:
         # The catalog is small, so it fits on one page and never sets nextCursor.
-        return {"resultType": "complete", "skills": [s.entry() for s in self._skills]}
+        return {"resultType": "complete", "skills": [s.entry() for s in self._skills], **CACHE_FIELDS}
 
     async def _get(self, ctx: ServerRequestContext[Any, Any], params: SkillsGetParams) -> dict[str, Any]:
         skill = self._by_uri.get(params.uri)
         if skill is None:
-            raise ValueError(f"No skill is served at {params.uri!r}")
-        return {"resultType": "complete", "skill": skill.entry()}
+            # The spec's error for an unknown skill URI: -32602 Invalid params.
+            raise MCPError(INVALID_PARAMS, f"No skill is served at {params.uri!r}", {"uri": params.uri})
+        return {"resultType": "complete", "skill": skill.entry(), **CACHE_FIELDS}

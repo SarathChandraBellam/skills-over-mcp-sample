@@ -27,6 +27,15 @@ host loads a skill only when it needs it (progressive disclosure):
 Clients that don't know the extension still see the skills: they are ordinary
 resources, and the server `instructions` list every `SKILL.md` URI.
 
+Following the extension spec ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension),
+Final), the server declares `io.modelcontextprotocol/skills` in its capabilities,
+returns `resultType`, `ttlMs` and `cacheScope` on every `skills/list` and
+`skills/get` result, publishes a full manifest (URI, SHA-256 digest and size of
+every file) per skill, and answers an unknown skill URI with `-32602`. Turning
+skills into something the model can call is the host's job: the spec's
+guidelines sketch host-side `read_skill` and `read_resource` tools, so the server
+exposes no skill tools of its own.
+
 ## Tools
 
 | Tool | What it does |
@@ -89,13 +98,21 @@ Or unzip `skills-over-mcp-claude-plugin-<version>.zip` from the release and run
 | File | Spec | What it holds |
 | --- | --- | --- |
 | `manifest.json` | App manifest v1.24 | App identity, icons, `copilotAgents.declarativeAgents` |
-| `declarativeAgent.json` | Declarative agent v1.6 | Instructions (the three skills, folded in), conversation starters, one action |
-| `ai-plugin.json` | Plugin manifest v2.4 | `RemoteMCPServer` runtime at the live URL, no auth, five tools pinned from `tools/list` |
+| `declarativeAgent.json` | Declarative agent v1.6 | Short instructions (tools only, no skills), conversation starters, one action |
+| `ai-plugin.json` | Plugin manifest v2.4 | `RemoteMCPServer` runtime at the live URL, no auth, dynamic tool discovery (`run_for_functions: ["*"]`) |
 
-Copilot has no notion of MCP skills, so `copilot/build.py` writes the skills into
-the agent's instructions and copies the tool definitions from the server. Run it
-after changing a tool or a skill (`uv run python copilot/build.py`); a test fails
-if the package is out of date.
+The MCP action uses dynamic tool discovery: Copilot reads the server's `tools/list`
+at the start of each session, so no tool is pinned in the package and a new or
+changed tool reaches Copilot without a new upload.
+
+Copilot reads tools only. It doesn't read MCP resources or the Skills extension, so
+it doesn't load the three skills. The Skills extension leaves the tool surface for
+skills to the host (its guidelines sketch host-side `read_skill` and `read_resource`
+tools), so the server adds no skill tools of its own and the package copies no
+skills into the agent's instructions. Copilot gets the five tools.
+
+`copilot/build.py` writes the package; a test fails if `copilot/appPackage/` is out
+of date.
 
 To try it, upload `skills-over-mcp-m365-copilot-<version>.zip` in Teams (Apps,
 Manage your apps, Upload an app, Upload a custom app), or sideload it with the

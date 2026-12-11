@@ -3,10 +3,12 @@
 The package is a declarative agent with one MCP action (plugin manifest v2.4,
 runtime type RemoteMCPServer) that points at the hosted server.
 
-Microsoft 365 Copilot reads tools from MCP but has no notion of MCP skills yet,
-so this script folds the three SKILL.md files into the agent's instructions and
-pins the five tool definitions from the server's own tools/list. Run it after
-changing a tool or a skill:
+The MCP action uses dynamic tool discovery: Copilot reads the server's
+tools/list itself at the start of each session, so no tool is pinned here and a
+new or changed tool reaches Copilot without a new package. Copilot reads tools
+only, not resources, so it doesn't load the server's skills; following the Skills
+extension, the server adds no tools for them and the instructions carry no copy.
+Run this after changing the package metadata:
 
     uv run python copilot/build.py          # regenerate appPackage/ and build the zip
     uv run python copilot/build.py --check  # fail if appPackage/ is out of date
@@ -16,12 +18,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
 
 PACKAGE = ROOT / "copilot" / "appPackage"
 BUILD = ROOT / "copilot" / "build"
@@ -35,40 +35,8 @@ TEXT_FILES = ("manifest.json", "declarativeAgent.json", "ai-plugin.json")
 ICON_FILES = ("color.png", "outline.png")
 
 
-def server_tools() -> list[dict]:
-    """Ask the real server for its tools, over the same HTTP app that Vercel runs."""
-    from starlette.testclient import TestClient
-
-    from app import app
-
-    headers = {
-        "Accept": "application/json, text/event-stream",
-        "Content-Type": "application/json",
-        "MCP-Protocol-Version": "2025-11-25",
-    }
-    with TestClient(app) as client:
-        r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}, headers=headers)
-        r.raise_for_status()
-        return r.json()["result"]["tools"]
-
-
-def skill_sections() -> str:
-    from skills_mcp.server import skills
-
-    parts = []
-    for skill in skills.skills:
-        body = next(f.text for f in skill.files if f.uri.endswith("/SKILL.md"))
-        # Drop the YAML frontmatter; Copilot only needs the steps.
-        if body.startswith("---"):
-            body = body.split("---", 2)[2]
-        parts.append(f"## Skill: {skill.frontmatter['name']}\nWhen: {skill.frontmatter['description']}\n{body.strip()}")
-        for f in skill.files:
-            if not f.uri.endswith("/SKILL.md"):
-                parts.append(f"### Reference for {skill.frontmatter['name']} ({f.uri})\n{f.text.strip()}")
-    return "\n\n".join(parts)
-
-
-def ai_plugin(tools: list[dict]) -> dict:
+def ai_plugin() -> dict:
+    # Dynamic tool discovery: no pinned tools, run_for_functions "*", spec holds only the URL.
     return {
         "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
         "schema_version": "v2.4",
@@ -79,21 +47,13 @@ def ai_plugin(tools: list[dict]) -> dict:
             "Five small, deterministic tools: text_stats, slugify, convert_units, calculate and world_time. "
             "Use calculate for any arithmetic instead of doing it yourself."
         ),
-        "functions": [{"name": t["name"], "description": t.get("description", "")} for t in tools],
+        "functions": [],
         "runtimes": [
             {
                 "type": "RemoteMCPServer",
                 "auth": {"type": "None"},
-                "spec": {
-                    "url": MCP_URL,
-                    "mcp_tool_description": {
-                        "tools": [
-                            {"name": t["name"], "description": t.get("description", ""), "inputSchema": t["inputSchema"]}
-                            for t in tools
-                        ]
-                    },
-                },
-                "run_for_functions": [t["name"] for t in tools],
+                "spec": {"url": MCP_URL},
+                "run_for_functions": ["*"],
             }
         ],
     }
@@ -101,9 +61,10 @@ def ai_plugin(tools: list[dict]) -> dict:
 
 def declarative_agent() -> dict:
     instructions = (
-        "You help with small writing, cooking and scheduling jobs by combining five tools from the "
-        "Skills over MCP action. Never do arithmetic, unit conversion or time zone maths yourself: call the tools. "
-        "When a request matches one of the skills below, follow its steps in order.\n\n" + skill_sections()
+        "You help with small writing, cooking and scheduling jobs using five tools from the Skills over MCP action: "
+        "text_stats (word count and reading time), slugify (URL slugs), convert_units (metric and US units), "
+        "calculate (arithmetic) and world_time (time in another time zone). Never do arithmetic, unit conversion "
+        "or time zone maths yourself: call the tools."
     )
     if len(instructions) > 8000:
         raise SystemExit(f"Declarative agent instructions are {len(instructions)} characters; the limit is 8000.")
@@ -111,7 +72,7 @@ def declarative_agent() -> dict:
         "$schema": "https://developer.microsoft.com/json-schemas/copilot/declarative-agent/v1.6/schema.json",
         "version": "v1.6",
         "name": "Skills over MCP",
-        "description": "Sample agent that uses five tools from a hosted MCP server and follows three skills that combine them.",
+        "description": "Sample agent that uses five tools from a hosted MCP server.",
         "instructions": instructions,
         "conversation_starters": [
             {"title": "Scale a recipe", "text": "Scale a recipe for 4 that uses 1.5 cups of flour and 250 g of butter up to 10 people, in grams."},
@@ -137,11 +98,11 @@ def app_manifest() -> dict:
         "icons": {"color": "color.png", "outline": "outline.png"},
         "name": {"short": "Skills over MCP", "full": "Skills over MCP sample"},
         "description": {
-            "short": "Five MCP tools and three skills, as a Copilot agent.",
+            "short": "Five tools from a hosted MCP server, as a Copilot agent.",
             "full": (
                 "A declarative agent for Microsoft 365 Copilot that calls five tools on a hosted MCP server "
-                "(text_stats, slugify, convert_units, calculate, world_time) and follows three skills that "
-                "combine them: blog post prep, recipe scaling and meeting planning."
+                "(text_stats, slugify, convert_units, calculate, world_time). The server also serves skills, "
+                "which Copilot doesn't read, so this agent uses the tools only."
             ),
         },
         "accentColor": "#4F46E5",
@@ -152,11 +113,10 @@ def app_manifest() -> dict:
 
 
 def render() -> dict[str, str]:
-    tools = server_tools()
     docs = {
         "manifest.json": app_manifest(),
         "declarativeAgent.json": declarative_agent(),
-        "ai-plugin.json": ai_plugin(tools),
+        "ai-plugin.json": ai_plugin(),
     }
     return {name: json.dumps(doc, indent=2, ensure_ascii=False) + "\n" for name, doc in docs.items()}
 
@@ -180,7 +140,7 @@ def make_icons() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true", help="fail if appPackage/ differs from what the server would generate")
+    parser.add_argument("--check", action="store_true", help="fail if appPackage/ differs from what this script would write")
     args = parser.parse_args()
 
     files = render()

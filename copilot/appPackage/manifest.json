@@ -18,8 +18,8 @@
     "full": "Skills over MCP sample"
   },
   "description": {
-    "short": "Five MCP tools and three skills, as a Copilot agent.",
-    "full": "A declarative agent for Microsoft 365 Copilot that calls five tools on a hosted MCP server (text_stats, slugify, convert_units, calculate, world_time) and follows three skills that combine them: blog post prep, recipe scaling and meeting planning."
+    "short": "Five tools from a hosted MCP server, as a Copilot agent.",
+    "full": "A declarative agent for Microsoft 365 Copilot that calls five tools on a hosted MCP server (text_stats, slugify, convert_units, calculate, world_time). The server also serves skills, which Copilot doesn't read, so this agent uses the tools only."
   },
   "accentColor": "#4F46E5",
   "copilotAgents": {

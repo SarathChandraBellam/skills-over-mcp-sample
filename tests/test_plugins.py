@@ -62,9 +62,10 @@ def test_declarative_agent_v1_6():
     assert 1 <= len(a["actions"]) <= 10
     for action in a["actions"]:
         assert set(action) == {"id", "file"} and (PKG / action["file"]).exists()
-    # Every skill made it into the instructions.
+    # Tools only: no skill is copied into the instructions.
     for skill in ("blog-post-prep", "recipe-scaling", "meeting-planner"):
-        assert f"## Skill: {skill}" in a["instructions"]
+        assert skill not in a["instructions"]
+    assert "Skill:" not in a["instructions"]
 
 
 def test_mcp_plugin_v2_4():
@@ -83,15 +84,10 @@ def test_mcp_plugin_v2_4():
     assert set(runtime) <= {"type", "auth", "run_for_functions", "spec", "output_template"}
     assert runtime["type"] == "RemoteMCPServer"
     assert runtime["auth"] == {"type": "None"}
-    assert set(runtime["spec"]) <= {"url", "mcp_tool_description"}
-    assert runtime["spec"]["url"] == MCP_URL
-
-    tools = runtime["spec"]["mcp_tool_description"]["tools"]
-    names = [t["name"] for t in tools]
-    assert names == [f["name"] for f in p["functions"]] == runtime["run_for_functions"]
-    assert sorted(names) == ["calculate", "convert_units", "slugify", "text_stats", "world_time"]
-    for t in tools:
-        assert set(t) == {"name", "description", "inputSchema"} and t["inputSchema"]["type"] == "object"
+    # Dynamic tool discovery: Copilot reads tools/list from the server, nothing is pinned.
+    assert runtime["spec"] == {"url": MCP_URL}
+    assert runtime["run_for_functions"] == ["*"]
+    assert p["functions"] == []
 
 
 CLAUDE_PLUGIN = ROOT / "claude-plugin"
