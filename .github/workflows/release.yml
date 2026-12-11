@@ -1,14 +1,26 @@
 name: Release plugins
 
-# Builds the Claude plugin zip and the Microsoft 365 Copilot package, then
-# publishes them as the plugins-v<version> GitHub release. Run it from the
-# Actions tab (Run workflow), or push a plugins-v* tag.
+# Two separate releases, each with its own tag, notes and zip:
+#   claude-plugin-v<version>  Claude Code plugin    (version from .claude-plugin/plugin.json)
+#   m365-plugin-v<version>    Microsoft 365 Copilot (version from copilot/appPackage/manifest.json)
+# Run it from the Actions tab and pick which release to publish, or push one of
+# those tags to publish only that release.
 
 on:
   workflow_dispatch:
+    inputs:
+      plugin:
+        description: Which release to publish
+        type: choice
+        options:
+          - both
+          - claude
+          - m365
+        default: both
   push:
     tags:
-      - "plugins-v*"
+      - "claude-plugin-v*"
+      - "m365-plugin-v*"
 
 permissions:
   contents: write
@@ -20,42 +32,77 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - plugin: claude
+            tag_prefix: claude-plugin-v
+            version_file: .claude-plugin/plugin.json
+            zip_name: skills-over-mcp-claude-plugin
+            notes: release-notes/claude-plugin.md
+            title: Claude plugin
+          - plugin: m365
+            tag_prefix: m365-plugin-v
+            version_file: copilot/appPackage/manifest.json
+            zip_name: skills-over-mcp-m365-copilot
+            notes: release-notes/m365-plugin.md
+            title: Microsoft 365 Copilot plugin
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref_name, 'claude-plugin-v') ||
+      startsWith(github.ref_name, 'm365-plugin-v')
     steps:
+      - name: Decide whether this release runs
+        id: pick
+        run: |
+          run=false
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            [[ "${{ inputs.plugin }}" == "both" || "${{ inputs.plugin }}" == "${{ matrix.plugin }}" ]] && run=true
+          elif [[ "${GITHUB_REF_NAME}" == "${{ matrix.tag_prefix }}"* ]]; then
+            run=true
+          fi
+          echo "run=${run}" >> "$GITHUB_OUTPUT"
+          echo "${{ matrix.title }}: run=${run}"
+
       - uses: actions/checkout@v4
+        if: steps.pick.outputs.run == 'true'
 
       - uses: astral-sh/setup-uv@v6
+        if: steps.pick.outputs.run == 'true'
         with:
           python-version: "3.12"
 
-      - name: Install
-        run: uv sync
-
       - name: Test
-        run: uv run pytest -q
+        if: steps.pick.outputs.run == 'true'
+        run: uv sync && uv run pytest -q
 
-      - name: Build both zips
+      - name: Build the zips
+        if: steps.pick.outputs.run == 'true'
         run: uv run python scripts/build_plugins.py
 
-      - name: Publish the release
+      - name: Publish the ${{ matrix.title }} release
+        if: steps.pick.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(jq -r .version .claude-plugin/plugin.json)
-          tag="plugins-v${version}"
+          version=$(jq -r .version "${{ matrix.version_file }}")
+          tag="${{ matrix.tag_prefix }}${version}"
           if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" != "${tag}" ]]; then
-            echo "Tag ${GITHUB_REF_NAME} doesn't match plugin version ${version} (expected ${tag})." >&2
+            echo "Tag ${GITHUB_REF_NAME} doesn't match version ${version} in ${{ matrix.version_file }} (expected ${tag})." >&2
             exit 1
           fi
-          cp release-notes/plugins.md notes.md
+          zip="dist/${{ matrix.zip_name }}-${version}.zip"
+          test -f "${zip}"
+          sed "s/<version>/${version}/g" "${{ matrix.notes }}" > notes.md
           printf '\nBuilt from %s by the Release plugins workflow.\n' "${GITHUB_SHA::7}" >> notes.md
-          assets=(dist/skills-over-mcp-claude-plugin-"${version}".zip dist/skills-over-mcp-m365-copilot-"${version}".zip)
           if gh release view "${tag}" >/dev/null 2>&1; then
-            echo "Release ${tag} exists; replacing its assets."
-            gh release upload "${tag}" "${assets[@]}" --clobber
+            echo "Release ${tag} exists; replacing its zip."
+            gh release upload "${tag}" "${zip}" --clobber
           else
-            gh release create "${tag}" "${assets[@]}" \
+            gh release create "${tag}" "${zip}" \
               --target "${GITHUB_SHA}" \
-              --title "Plugins v${version}: Claude and Microsoft 365 Copilot" \
+              --title "${{ matrix.title }} v${version}" \
               --notes-file notes.md
           fi
           echo "Published: $(gh release view "${tag}" --json url --jq .url)"

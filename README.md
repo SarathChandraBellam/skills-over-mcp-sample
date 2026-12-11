@@ -52,7 +52,7 @@ name must match the `name` in its frontmatter.
 
 The same server ships as a plugin for two hosts. Both point at the live endpoint
 `https://skills-mcp.hanlak.com/mcp`, so there is nothing to run locally. Ready-made
-zips are on the [plugins release](https://github.com/SarathChandraBellam/skills-over-mcp-sample/releases/tag/plugins-v0.1.0).
+zips are on two separate releases, tagged `claude-plugin-v<version>` and `m365-plugin-v<version>`, on the [releases page](https://github.com/SarathChandraBellam/skills-over-mcp-sample/releases).
 
 ### Claude (Claude Code plugin)
 
@@ -110,12 +110,18 @@ MCP server directly, with `{"servers": {"skills-over-mcp": {"type": "http", "url
 uv run python scripts/build_plugins.py   # writes dist/*.zip
 ```
 
-The **Release plugins** workflow (`.github/workflows/release.yml`) runs the tests,
-builds both zips and publishes them as the `plugins-v<version>` release, with
-`release-notes/plugins.md` as the notes. Run it from the Actions tab (Run
-workflow on main), or push a matching `plugins-v*` tag. The version comes from
-`.claude-plugin/plugin.json`; running it again for the same version replaces the
-release's zips.
+The **Release plugins** workflow (`.github/workflows/release.yml`) publishes two
+separate releases, each with its own tag, notes and zip:
+
+| Release | Tag | Zip | Version from |
+| --- | --- | --- | --- |
+| Claude plugin | `claude-plugin-v<version>` | `skills-over-mcp-claude-plugin-<version>.zip` | `.claude-plugin/plugin.json` |
+| Microsoft 365 Copilot plugin | `m365-plugin-v<version>` | `skills-over-mcp-m365-copilot-<version>.zip` | `copilot/appPackage/manifest.json` |
+
+Run it from the Actions tab (Run workflow on main) and pick `both`, `claude` or
+`m365`. Pushing one of the tags publishes only that release. Each run tests and
+builds first; running it again for the same version replaces that release's zip.
+Notes come from `release-notes/claude-plugin.md` and `release-notes/m365-plugin.md`.
 
 ## Layout
 
@@ -132,7 +138,7 @@ tests/test_plugins.py   # checks for both plugin packages
 copilot/appPackage/     # Microsoft 365 Copilot app package
 copilot/build.py        # regenerates the Copilot package from the server
 scripts/build_plugins.py # builds both release zips into dist/
-.github/workflows/release.yml # publishes the plugins release
+.github/workflows/release.yml # publishes the two plugin releases
 ```
 
 ## Run locally
