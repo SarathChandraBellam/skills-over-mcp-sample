@@ -51,6 +51,45 @@ async def index(request: Request) -> JSONResponse:
     )
 
 
+@mcp.custom_route("/healthz", methods=["GET"])
+async def healthz(request: Request) -> JSONResponse:
+    """Deep health check: runs initialize, tools/list and skills/list through the real MCP app."""
+    import httpx
+
+    headers = {
+        "Accept": "application/json, text/event-stream",
+        "Content-Type": "application/json",
+        "MCP-Protocol-Version": "2025-11-25",
+    }
+    calls = {
+        "initialize": {
+            "protocolVersion": "2025-11-25",
+            "capabilities": {},
+            "clientInfo": {"name": "healthz", "version": "0"},
+        },
+        "tools/list": {},
+        "skills/list": {},
+    }
+    results = {}
+    transport = httpx.ASGITransport(app=request.app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://healthz") as client:
+        for i, (method, params) in enumerate(calls.items(), start=1):
+            r = await client.post("/mcp", json={"jsonrpc": "2.0", "id": i, "method": method, "params": params}, headers=headers)
+            body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            if r.status_code != 200 or "result" not in body:
+                return JSONResponse({"ok": False, "failed": method, "status": r.status_code}, status_code=503)
+            results[method] = body["result"]
+    return JSONResponse(
+        {
+            "ok": True,
+            "server": results["initialize"]["serverInfo"]["name"],
+            "protocol_version": results["initialize"]["protocolVersion"],
+            "tools": [t["name"] for t in results["tools/list"]["tools"]],
+            "skills": [s["uri"] for s in results["skills/list"]["skills"]],
+        }
+    )
+
+
 def create_app():
     """The ASGI app. Stateless + JSON responses suit serverless hosts like Vercel."""
     return mcp.streamable_http_app(

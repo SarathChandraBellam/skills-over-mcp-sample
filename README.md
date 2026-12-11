@@ -6,6 +6,8 @@ how to combine them. Skills travel over MCP using the Skills extension
 under `skill://`, and the server answers `skills/list` and `skills/get`.
 
 Live endpoint: `https://skills-mcp.hanlak.com/mcp` (streamable HTTP, stateless).
+Health check: `https://skills-mcp.hanlak.com/healthz` runs `initialize`,
+`tools/list` and `skills/list` through the live MCP app and reports the result.
 
 ## Why skills over MCP
 

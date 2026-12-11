@@ -81,3 +81,9 @@ def test_tools_compose(client):
     assert out["structuredContent"]["value"] == pytest.approx(236.588237)
     out = rpc(client, "tools/call", {"name": "slugify", "arguments": {"text": "Skills over MCP, explained!"}})
     assert out["structuredContent"]["result"] == "skills-over-mcp-explained"
+
+
+def test_healthz(client):
+    body = client.get("/healthz").json()
+    assert body["ok"] is True
+    assert len(body["tools"]) == 5 and len(body["skills"]) == 3
