@@ -110,6 +110,13 @@ MCP server directly, with `{"servers": {"skills-over-mcp": {"type": "http", "url
 uv run python scripts/build_plugins.py   # writes dist/*.zip
 ```
 
+The **Release plugins** workflow (`.github/workflows/release.yml`) runs the tests,
+builds both zips and publishes them as the `plugins-v<version>` release, with
+`release-notes/plugins.md` as the notes. Run it from the Actions tab (Run
+workflow on main), or push a matching `plugins-v*` tag. The version comes from
+`.claude-plugin/plugin.json`; running it again for the same version replaces the
+release's zips.
+
 ## Layout
 
 ```
@@ -125,6 +132,7 @@ tests/test_plugins.py   # checks for both plugin packages
 copilot/appPackage/     # Microsoft 365 Copilot app package
 copilot/build.py        # regenerates the Copilot package from the server
 scripts/build_plugins.py # builds both release zips into dist/
+.github/workflows/release.yml # publishes the plugins release
 ```
 
 ## Run locally
