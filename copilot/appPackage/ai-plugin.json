@@ -16,7 +16,7 @@
     },
     {
       "name": "convert_units",
-      "description": "Convert between units of length, mass, volume (cooking units included) or temperature.\n\nUnits: mm cm m km in ft yd mi | mg g kg oz lb | ml l tsp tbsp cup fl_oz | c f k\n"
+      "description": "Convert between units of length, mass, volume (cooking units included) or temperature.\n\nUnits: mm cm m km in ft yd mi | mg g kg oz lb | ml l tsp tbsp cup fl_oz | c f k"
     },
     {
       "name": "calculate",
@@ -91,7 +91,7 @@
             },
             {
               "name": "convert_units",
-              "description": "Convert between units of length, mass, volume (cooking units included) or temperature.\n\nUnits: mm cm m km in ft yd mi | mg g kg oz lb | ml l tsp tbsp cup fl_oz | c f k\n",
+              "description": "Convert between units of length, mass, volume (cooking units included) or temperature.\n\nUnits: mm cm m km in ft yd mi | mg g kg oz lb | ml l tsp tbsp cup fl_oz | c f k",
               "inputSchema": {
                 "properties": {
                   "value": {

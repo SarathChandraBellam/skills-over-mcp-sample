@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
@@ -34,7 +35,9 @@ mcp = MCPServer(
 )
 
 for fn in ALL_TOOLS:
-    mcp.add_tool(fn)
+    # cleandoc keeps descriptions identical on every Python version (3.13 strips
+    # docstring indentation at compile time, 3.12 doesn't).
+    mcp.add_tool(fn, description=inspect.cleandoc(fn.__doc__ or ""))
 
 
 @mcp.custom_route("/", methods=["GET"])
